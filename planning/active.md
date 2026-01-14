@@ -36,4 +36,9 @@ The user requested better aesthetics ("vibe") for the project page. This involve
 - [x] Verify Home Page (Desktop/Mobile, EN/JA)
 - [x] Verify Project Pages (sample set)
 - [x] Fix "Flying Pretzel" 3D scene -> Replaced with "Data Conduit" Tunnel
-- [x] Fix Context Loss in Overlay component
+- **2026-01-14**: Fixed Context Loss in Overlay component by bridging `useTheme` prop.
+- **2026-01-14**: Resolved "Vanishing Scene" bug by fixing Font Loading strategy (CDN + Error Handling).
+- **2026-01-14**: Visual & Performance Optimization:
+  - Increased particle density (120 text / 500 bits).
+  - Tuned Bloom/Glitch for distinct Light/Dark mode aesthetics.
+  - Verified "Hacker Vibe" in both themes.

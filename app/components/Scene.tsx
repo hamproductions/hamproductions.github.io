@@ -39,7 +39,7 @@ export default function Scene({ messages, locale }: SceneProps) {
       </div>
 
       {/* Native Scrollable HTML Overlay */}
-      <div className="relative z-10 pointer-events-none">
+      <div className="relative z-10 pointer-events-none will-change-transform">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <Overlay />
         </NextIntlClientProvider>

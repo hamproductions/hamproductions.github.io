@@ -1,10 +1,9 @@
 "use client";
 
-import { Text, Float, Instance, Instances, Sparkles } from "@react-three/drei";
+import { Text, Sparkles } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import * as THREE from "three";
-import { useTheme } from "next-themes";
 import {
   EffectComposer,
   Bloom,
@@ -13,21 +12,6 @@ import {
   Scanline
 } from "@react-three/postprocessing";
 import { GlitchMode } from "postprocessing";
-
-// Mutable Ref for Scroll Position (No Re-renders)
-function useScrollRef() {
-  const scrollRef = useRef(0);
-  useEffect(() => {
-    const handleScroll = () => {
-      if (typeof window === "undefined") return;
-      const total = document.documentElement.scrollHeight - window.innerHeight;
-      scrollRef.current = window.scrollY / total;
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-  return scrollRef;
-}
 
 const CHARS = [
   "0",
@@ -46,17 +30,15 @@ const CHARS = [
   "⚡"
 ];
 
-interface Prop {
-  isDark: boolean;
-  scrollRef: React.MutableRefObject<number>;
-}
-
-function CodeStorm({ isDark, scrollRef }: Prop) {
+function CodeStorm({ isDark }: { isDark: boolean }) {
   const group = useRef<THREE.Group>(null);
+
+  const colors = isDark
+    ? ["#22d3ee", "#4ade80", "#a78bfa", "#f472b6", "#facc15", "#fb923c"]
+    : ["#0c4a6e", "#14532d", "#4c1d95", "#831843", "#713f12", "#9a3412"];
 
   const textParticles = useMemo(() => {
     return Array.from({ length: 120 }).map(() => ({
-      // Increased from 60
       position: [
         (Math.random() - 0.5) * 50,
         (Math.random() - 0.5) * 50,
@@ -64,31 +46,28 @@ function CodeStorm({ isDark, scrollRef }: Prop) {
       ] as [number, number, number],
       char: CHARS[Math.floor(Math.random() * CHARS.length)],
       scale: Math.random() * 0.4 + 0.25,
-      accent: Math.random() > 0.85
+      colorIndex: Math.floor(Math.random() * 6)
     }));
   }, []);
 
   useFrame((state, delta) => {
     if (!group.current) return;
-    const currentScroll = scrollRef.current;
-    const targetRot = currentScroll * Math.PI;
-    // eslint-disable-next-line react-hooks/immutability
+    if (typeof window === "undefined") return;
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const scroll = total > 0 ? window.scrollY / total : 0;
+    const targetRot = scroll * Math.PI;
     group.current.rotation.y = THREE.MathUtils.lerp(
       group.current.rotation.y,
       targetRot,
       delta * 2
     );
-    const targetY = currentScroll * 15;
-    // eslint-disable-next-line react-hooks/immutability
+    const targetY = scroll * 15;
     group.current.position.y = THREE.MathUtils.lerp(
       group.current.position.y,
       targetY,
       delta * 2
     );
   });
-
-  const baseColor = isDark ? "#22d3ee" : "#0284c7"; // Sharper blue for Light Mode
-  const accentColor = isDark ? "#4ade80" : "#16a34a"; // Sharper green for Light Mode
 
   return (
     <group ref={group}>
@@ -97,7 +76,7 @@ function CodeStorm({ isDark, scrollRef }: Prop) {
           key={i}
           position={p.position}
           fontSize={p.scale}
-          color={p.accent ? accentColor : baseColor}
+          color={colors[p.colorIndex]}
           anchorX="center"
           anchorY="middle"
         >
@@ -105,14 +84,7 @@ function CodeStorm({ isDark, scrollRef }: Prop) {
         </Text>
       ))}
       <DataBits isDark={isDark} />
-      <Sparkles
-        count={300} // Increased density
-        scale={40}
-        size={2}
-        color={accentColor}
-        opacity={isDark ? 0.5 : 0.8} // Higher opacity in Light Mode
-        speed={0.3}
-      />
+      <GridFloor isDark={isDark} />
     </group>
   );
 }
@@ -169,8 +141,8 @@ function GridFloor({ isDark }: { isDark: boolean }) {
       args={[
         100,
         40,
-        isDark ? "#064e3b" : "#cbd5e1",
-        isDark ? "#022c22" : "#e2e8f0"
+        isDark ? "#22d3ee" : "#94a3b8",
+        isDark ? "#0e7490" : "#cbd5e1"
       ]}
       position={[0, -10, 0]}
     />
@@ -178,38 +150,44 @@ function GridFloor({ isDark }: { isDark: boolean }) {
 }
 
 export function CyberSpace({ isDark }: { isDark: boolean }) {
-  const scrollRef = useScrollRef();
-
-  const bg = isDark ? "#020617" : "white";
-  const fogColor = isDark ? "#020617" : "white";
+  const bg = isDark ? "#020617" : "#f8fafc";
 
   return (
     <>
       <color attach="background" args={[bg]} />
-      <fog attach="fog" args={[fogColor, 5, 40]} />
+      {isDark && <fog attach="fog" args={["#020617", 10, 50]} />}
 
       <ambientLight intensity={isDark ? 0.8 : 1} />
 
-      <CodeStorm isDark={isDark} scrollRef={scrollRef} />
-      <GridFloor isDark={isDark} />
+      <CodeStorm isDark={isDark} />
+      <Sparkles
+        count={300}
+        scale={40}
+        size={isDark ? 2 : 3}
+        color={isDark ? "#22d3ee" : "#0369a1"}
+        opacity={isDark ? 0.5 : 1}
+        speed={0}
+      />
 
-      <EffectComposer enableNormalPass={false}>
-        <Bloom
-          luminanceThreshold={isDark ? 0 : 0.5} // Lower threshold in Light Mode to show more glow
-          mipmapBlur
-          intensity={isDark ? 1.5 : 1.2}
-          radius={0.4}
-        />
-        <Glitch
-          delay={new THREE.Vector2(4, 10)} // Less frequent to save performance
-          duration={new THREE.Vector2(0.1, 0.2)}
-          strength={new THREE.Vector2(0.05, 0.1)}
-          mode={GlitchMode.SPORADIC}
-          active
-        />
-        <Scanline density={1.2} opacity={0.03} />
-        <Noise opacity={0.03} />
-      </EffectComposer>
+      {isDark && (
+        <EffectComposer enableNormalPass={false}>
+          <Bloom
+            luminanceThreshold={0}
+            mipmapBlur
+            intensity={1.5}
+            radius={0.4}
+          />
+          <Glitch
+            delay={new THREE.Vector2(4, 10)}
+            duration={new THREE.Vector2(0.1, 0.2)}
+            strength={new THREE.Vector2(0.05, 0.1)}
+            mode={GlitchMode.SPORADIC}
+            active
+          />
+          <Scanline density={1.2} opacity={0.03} />
+          <Noise opacity={0.03} />
+        </EffectComposer>
+      )}
     </>
   );
 }
